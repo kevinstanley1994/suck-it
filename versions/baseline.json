@@ -4432,6 +4432,10 @@
       "baseline": "6.23.0",
       "port-version": 0
     },
+    "kf6auth": {
+      "baseline": "6.23.0",
+      "port-version": 0
+    },
     "kf6breezeicons": {
       "baseline": "6.23.0",
       "port-version": 0
