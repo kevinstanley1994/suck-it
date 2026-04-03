@@ -11203,6 +11203,9 @@
     "zziplib": {
       "baseline": "0.13.80",
       "port-version": 0
+    },
+    "raygpu": {
+      "baseline": "0.1"
     }
   }
 }
