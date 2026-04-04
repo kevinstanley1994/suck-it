@@ -10,6 +10,7 @@ vcpkg_extract_source_archive(
     SOURCE_PATH
     ARCHIVE "${ARCHIVE}"
     PATCHES
+        msvc-restrict-compat.patch
         remove-consistency-check.patch
 )
 
@@ -37,8 +38,21 @@ vcpkg_configure_meson(
         "g-ir-scanner='${GIR_SCANNER}'"
 )
 vcpkg_install_meson()
+
+if(EXISTS "${CURRENT_PACKAGES_DIR}/lib/babl-${VERSION_MAJOR_MINOR}")
+    file(MAKE_DIRECTORY "${CURRENT_PACKAGES_DIR}/plugins")
+    file(RENAME "${CURRENT_PACKAGES_DIR}/lib/babl-${VERSION_MAJOR_MINOR}" "${CURRENT_PACKAGES_DIR}/plugins/babl-${VERSION_MAJOR_MINOR}")
+endif()
+
+if(EXISTS "${CURRENT_PACKAGES_DIR}/debug/lib/babl-${VERSION_MAJOR_MINOR}")
+    file(MAKE_DIRECTORY "${CURRENT_PACKAGES_DIR}/debug/plugins")
+    file(RENAME "${CURRENT_PACKAGES_DIR}/debug/lib/babl-${VERSION_MAJOR_MINOR}" "${CURRENT_PACKAGES_DIR}/debug/plugins/babl-${VERSION_MAJOR_MINOR}")
+endif()
+
 vcpkg_copy_pdbs()
 vcpkg_fixup_pkgconfig()
+
+vcpkg_copy_tools(TOOL_NAMES babl AUTO_CLEAN)
 
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/share")
 
