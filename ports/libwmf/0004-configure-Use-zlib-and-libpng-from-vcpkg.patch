@@ -1,0 +1,71 @@
+From 5808bb34cdc7e32e06bd4740cc89f6b8cab42a55 Mon Sep 17 00:00:00 2001
+From: Bruno Lopes <brunvonlope@outlook.com>
+Date: Sat, 4 Apr 2026 14:16:16 -0300
+Subject: [PATCH 4/4] configure: Use zlib and libpng from vcpkg
+
+---
+ configure.ac | 18 +++++++++---------
+ 1 file changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/configure.ac b/configure.ac
+index 9f18ec4..e617673 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -449,7 +449,7 @@ GD_DEFS="$GD_DEFS -DHAVE_LIBFREETYPE"
+ CPPFLAGS=$_cppflags
+ LDFLAGS=$_ldflags
+ 
+-dnl (4) zlib     {-lz}
++dnl (4) zlib     {-l$Z_LIB}
+ 
+ WMF_Z_CONFIG_CFLAGS=""
+ WMF_Z_CFLAGS=""
+@@ -475,13 +475,13 @@ if test $LIBWMF_BUILDSTYLE = heavy; then
+ dnl WMF_Z_CFLAGS are required later on when testing for png, etc.
+ 
+ AC_CHECK_HEADER(zlib.h,[
+-	AC_CHECK_LIB(z,gzputs,[
++	AC_CHECK_LIB($Z_LIB,gzputs,[
+ 		if [ test "x$ZLIB_DIR" != "x" ]; then
+ 			WMF_Z_CONFIG_CFLAGS="-I$ZLIB_DIR/include"
+ 			WMF_Z_CFLAGS="-I$ZLIB_DIR/include"
+-			WMF_Z_LDFLAGS="-L$ZLIB_DIR/lib -lz"
++			WMF_Z_LDFLAGS="-L$ZLIB_DIR/lib -l$Z_LIB"
+ 		else
+-			WMF_Z_LDFLAGS="-lz"
++			WMF_Z_LDFLAGS="-l$Z_LIB"
+ 		fi
+ 	],[	AC_CHECK_LIB(gz,gzputs,[
+ 			if [ test "x$ZLIB_DIR" != "x" ]; then
+@@ -502,7 +502,7 @@ fi # $LIBWMF_BUILDSTYLE = heavy
+ CPPFLAGS=$_cppflags
+ LDFLAGS=$_ldflags
+ 
+-dnl (5) png      {-lpng}      [-DHAVE_LIBPNG]
++dnl (5) png      {-l$PNG_LIB}      [-DHAVE_LIBPNG]
+ 
+ WMF_PNG_CFLAGS=""
+ WMF_PNG_LDFLAGS=""
+@@ -528,15 +528,15 @@ dnl "png.h" includes "zlib.h"
+ CPPFLAGS="$CPPFLAGS $WMF_Z_CFLAGS"
+ 
+ AC_CHECK_HEADER(png.h,[
+-	AC_CHECK_LIB(png,png_write_image,[
++	AC_CHECK_LIB($PNG_LIB,png_write_image,[
+ 		if [ test "x$PNG_DIR" != "x" ]; then
+ 			WMF_PNG_CFLAGS="-I$PNG_DIR/include"
+-			WMF_PNG_LDFLAGS="-L$PNG_DIR/lib -lpng"
++			WMF_PNG_LDFLAGS="-L$PNG_DIR/lib -l$PNG_LIB"
+ 		else
+-			WMF_PNG_LDFLAGS="-lpng"
++			WMF_PNG_LDFLAGS="-l$PNG_LIB"
+ 		fi
+ 	],[	AC_MSG_ERROR(* * * unable to find libpng which is required by libwmf * * *)
+-	],-lz $SYS_LIBM)
++	],-l$Z_LIB $SYS_LIBM)
+ ],[	AC_MSG_ERROR(* * * unable to find "png.h" which is required by libwmf * * *)
+ ])
+ 
+-- 
+2.50.1 (Apple Git-155)
+

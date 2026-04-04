@@ -1,0 +1,39 @@
+From 419257034ad6821816b78f61b2450c99c89048ee Mon Sep 17 00:00:00 2001
+From: Bruno Lopes <brunvonlope@outlook.com>
+Date: Sat, 4 Apr 2026 10:51:18 -0300
+Subject: [PATCH 1/4] configure: Fix -lm being wrongly used on Windows
+
+On such platform math is provided .e.g. on UCRT library.
+That is true for both MSYS2 .a and MSVC .lib libraries.
+
+The configure.ac was already aware of that on SYS_LIBM
+but some references scaped that check.
+---
+ configure.ac | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/configure.ac b/configure.ac
+index 16d9e7f..c520e42 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -517,7 +517,7 @@ AC_CHECK_HEADER(png.h,[
+ 			WMF_PNG_LDFLAGS="-lpng"
+ 		fi
+ 	],[	AC_MSG_ERROR(* * * unable to find libpng which is required by libwmf * * *)
+-	],-lz -lm)
++	],-lz $SYS_LIBM)
+ ],[	AC_MSG_ERROR(* * * unable to find "png.h" which is required by libwmf * * *)
+ ])
+ 
+@@ -634,7 +634,7 @@ if [ test "$search_for_gd" != "no" ]; then
+ 
+ 	CPPFLAGS="$CPPFLAGS $WMF_FT_CFLAGS $WMF_PNG_CFLAGS $WMF_Z_CFLAGS"
+ 	LDFLAGS="$LDFLAGS $WMF_FT_LDFLAGS $WMF_PNG_LDFLAGS $WMF_Z_LDFLAGS"
+-	other_libs="$other_libs -lfreetype -lpng -lz -lm"
++	other_libs="$other_libs -lfreetype -lpng -lz $SYS_LIBM"
+ 
+ 	AC_CHECK_HEADER(gd.h,[
+ 		AC_CHECK_LIB(gd,gdClipSetAdd,[
+-- 
+2.50.1 (Apple Git-155)
+
