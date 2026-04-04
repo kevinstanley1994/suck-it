@@ -1,0 +1,1012 @@
+From fb4370a99ef89841a85d05a52ac38959c0c2f6d0 Mon Sep 17 00:00:00 2001
+From: Bruno Lopes <brunvonlope@outlook.com>
+Date: Sat, 4 Apr 2026 11:02:55 -0300
+Subject: [PATCH 3/4] configure, src: Add .def files for MSVC support
+
+---
+ configure.ac           |  19 +++
+ include/libwmf/color.h | 304 +++++++++++++++++++++--------------------
+ src/Makefile.am        |   7 +-
+ src/player/color.h     | 304 +++++++++++++++++++++--------------------
+ src/wmf.def            |  62 +++++++++
+ src/wmflite.def        | 220 +++++++++++++++++++++++++++++
+ 6 files changed, 620 insertions(+), 296 deletions(-)
+ create mode 100644 src/wmf.def
+ create mode 100644 src/wmflite.def
+
+diff --git a/configure.ac b/configure.ac
+index c520e42..9f18ec4 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -125,6 +125,25 @@ AC_MSG_RESULT([$os_win32])
+ 
+ AC_SUBST(SYS_LIBM)
+ 
++dnl Setup DEF file flags for Windows DLL generation
++libwmflite_la_DEF_LDFLAGS=""
++libwmf_la_DEF_LDFLAGS=""
++AC_MSG_NOTICE([CC is $CC])
++if test "x$os_win32" = "xyes"; then
++    case "$CC" in
++		cl* | *cl.exe)
++			libwmflite_la_DEF_LDFLAGS="/DEF:.libs/wmflite.def"
++			libwmf_la_DEF_LDFLAGS="/DEF:.libs/wmf.def"
++			;;
++		*)
++			libwmflite_la_DEF_LDFLAGS="-Wl,--output-def=.libs/wmflite.def"
++			libwmf_la_DEF_LDFLAGS="-Wl,--output-def=.libs/wmf.def"
++			;;
++	esac
++fi
++AC_SUBST(libwmflite_la_DEF_LDFLAGS)
++AC_SUBST(libwmf_la_DEF_LDFLAGS)
++
+ dnl Checks for programs.
+ 
+ AC_PROG_AWK
+diff --git a/include/libwmf/color.h b/include/libwmf/color.h
+index c9c904f..331d6f6 100644
+--- a/include/libwmf/color.h
++++ b/include/libwmf/color.h
+@@ -20,156 +20,166 @@
+ #ifndef LIBWMF_COLOR_H
+ #define LIBWMF_COLOR_H
+ 
++#ifdef _WIN32
++  #ifdef LIBWMF_EXPORTS
++    #define LIBWMF_EXPORT __declspec(dllexport)
++  #else
++    #define LIBWMF_EXPORT __declspec(dllimport)
++  #endif
++#else
++  #define LIBWMF_EXPORT
++#endif
++
+ #include <libwmf/ipa.h>
+ 
+ /* These are the color names specified by W3C for the SVG standard
+  */
+-extern wmfRGB wmf_aliceblue;
+-extern wmfRGB wmf_antiquewhite;
+-extern wmfRGB wmf_aqua;
+-extern wmfRGB wmf_aquamarine;
+-extern wmfRGB wmf_azure;
+-extern wmfRGB wmf_beige;
+-extern wmfRGB wmf_bisque;
+-extern wmfRGB wmf_black;
+-extern wmfRGB wmf_blanchedalmond;
+-extern wmfRGB wmf_blue;
+-extern wmfRGB wmf_blueviolet;
+-extern wmfRGB wmf_brown;
+-extern wmfRGB wmf_burlywood;
+-extern wmfRGB wmf_cadetblue;
+-extern wmfRGB wmf_chartreuse;
+-extern wmfRGB wmf_chocolate;
+-extern wmfRGB wmf_coral;
+-extern wmfRGB wmf_cornflowerblue;
+-extern wmfRGB wmf_cornsilk;
+-extern wmfRGB wmf_crimson;
+-extern wmfRGB wmf_cyan;
+-extern wmfRGB wmf_darkblue;
+-extern wmfRGB wmf_darkcyan;
+-extern wmfRGB wmf_darkgoldenrod;
+-extern wmfRGB wmf_darkgray;
+-extern wmfRGB wmf_darkgreen;
+-extern wmfRGB wmf_darkgrey;
+-extern wmfRGB wmf_darkkhaki;
+-extern wmfRGB wmf_darkmagenta;
+-extern wmfRGB wmf_darkolivegreen;
+-extern wmfRGB wmf_darkorange;
+-extern wmfRGB wmf_darkorchid;
+-extern wmfRGB wmf_darkred;
+-extern wmfRGB wmf_darksalmon;
+-extern wmfRGB wmf_darkseagreen;
+-extern wmfRGB wmf_darkslateblue;
+-extern wmfRGB wmf_darkslategray;
+-extern wmfRGB wmf_darkslategrey;
+-extern wmfRGB wmf_darkturquoise;
+-extern wmfRGB wmf_darkviolet;
+-extern wmfRGB wmf_deeppink;
+-extern wmfRGB wmf_deepskyblue;
+-extern wmfRGB wmf_dimgray;
+-extern wmfRGB wmf_dimgrey;
+-extern wmfRGB wmf_dodgerblue;
+-extern wmfRGB wmf_firebrick;
+-extern wmfRGB wmf_floralwhite;
+-extern wmfRGB wmf_forestgreen;
+-extern wmfRGB wmf_fuchsia;
+-extern wmfRGB wmf_gainsboro;
+-extern wmfRGB wmf_ghostwhite;
+-extern wmfRGB wmf_gold;
+-extern wmfRGB wmf_goldenrod;
+-extern wmfRGB wmf_gray;
+-extern wmfRGB wmf_grey;
+-extern wmfRGB wmf_green;
+-extern wmfRGB wmf_greenyellow;
+-extern wmfRGB wmf_honeydew;
+-extern wmfRGB wmf_hotpink;
+-extern wmfRGB wmf_indianred;
+-extern wmfRGB wmf_indigo;
+-extern wmfRGB wmf_ivory;
+-extern wmfRGB wmf_khaki;
+-extern wmfRGB wmf_lavender;
+-extern wmfRGB wmf_lavenderblush;
+-extern wmfRGB wmf_lawngreen;
+-extern wmfRGB wmf_lemonchiffon;
+-extern wmfRGB wmf_lightblue;
+-extern wmfRGB wmf_lightcoral;
+-extern wmfRGB wmf_lightcyan;
+-extern wmfRGB wmf_lightgoldenrodyellow;
+-extern wmfRGB wmf_lightgray;
+-extern wmfRGB wmf_lightgreen;
+-extern wmfRGB wmf_lightgrey;
+-extern wmfRGB wmf_lightpink;
+-extern wmfRGB wmf_lightsalmon;
+-extern wmfRGB wmf_lightseagreen;
+-extern wmfRGB wmf_lightskyblue;
+-extern wmfRGB wmf_lightslategray;
+-extern wmfRGB wmf_lightslategrey;
+-extern wmfRGB wmf_lightsteelblue;
+-extern wmfRGB wmf_lightyellow;
+-extern wmfRGB wmf_lime;
+-extern wmfRGB wmf_limegreen;
+-extern wmfRGB wmf_linen;
+-extern wmfRGB wmf_magenta;
+-extern wmfRGB wmf_maroon;
+-extern wmfRGB wmf_mediumaquamarine;
+-extern wmfRGB wmf_mediumblue;
+-extern wmfRGB wmf_mediumorchid;
+-extern wmfRGB wmf_mediumpurple;
+-extern wmfRGB wmf_mediumseagreen;
+-extern wmfRGB wmf_mediumslateblue;
+-extern wmfRGB wmf_mediumspringgreen;
+-extern wmfRGB wmf_mediumturquoise;
+-extern wmfRGB wmf_mediumvioletred;
+-extern wmfRGB wmf_midnightblue;
+-extern wmfRGB wmf_mintcream;
+-extern wmfRGB wmf_mistyrose;
+-extern wmfRGB wmf_moccasin;
+-extern wmfRGB wmf_navajowhite;
+-extern wmfRGB wmf_navy;
+-extern wmfRGB wmf_oldlace;
+-extern wmfRGB wmf_olive;
+-extern wmfRGB wmf_olivedrab;
+-extern wmfRGB wmf_orange;
+-extern wmfRGB wmf_orangered;
+-extern wmfRGB wmf_orchid;
+-extern wmfRGB wmf_palegoldenrod;
+-extern wmfRGB wmf_palegreen;
+-extern wmfRGB wmf_paleturquoise;
+-extern wmfRGB wmf_palevioletred;
+-extern wmfRGB wmf_papayawhip;
+-extern wmfRGB wmf_peachpuff;
+-extern wmfRGB wmf_peru;
+-extern wmfRGB wmf_pink;
+-extern wmfRGB wmf_plum;
+-extern wmfRGB wmf_powderblue;
+-extern wmfRGB wmf_purple;
+-extern wmfRGB wmf_red;
+-extern wmfRGB wmf_rosybrown;
+-extern wmfRGB wmf_royalblue;
+-extern wmfRGB wmf_saddlebrown;
+-extern wmfRGB wmf_salmon;
+-extern wmfRGB wmf_sandybrown;
+-extern wmfRGB wmf_seagreen;
+-extern wmfRGB wmf_seashell;
+-extern wmfRGB wmf_sienna;
+-extern wmfRGB wmf_silver;
+-extern wmfRGB wmf_skyblue;
+-extern wmfRGB wmf_slateblue;
+-extern wmfRGB wmf_slategray;
+-extern wmfRGB wmf_slategrey;
+-extern wmfRGB wmf_snow;
+-extern wmfRGB wmf_springgreen;
+-extern wmfRGB wmf_steelblue;
+-extern wmfRGB wmf_tan;
+-extern wmfRGB wmf_teal;
+-extern wmfRGB wmf_thistle;
+-extern wmfRGB wmf_tomato;
+-extern wmfRGB wmf_turquoise;
+-extern wmfRGB wmf_violet;
+-extern wmfRGB wmf_wheat;
+-extern wmfRGB wmf_white;
+-extern wmfRGB wmf_whitesmoke;
+-extern wmfRGB wmf_yellow;
+-extern wmfRGB wmf_yellowgreen;
++extern LIBWMF_EXPORT wmfRGB wmf_aliceblue;
++extern LIBWMF_EXPORT wmfRGB wmf_antiquewhite;
++extern LIBWMF_EXPORT wmfRGB wmf_aqua;
++extern LIBWMF_EXPORT wmfRGB wmf_aquamarine;
++extern LIBWMF_EXPORT wmfRGB wmf_azure;
++extern LIBWMF_EXPORT wmfRGB wmf_beige;
++extern LIBWMF_EXPORT wmfRGB wmf_bisque;
++extern LIBWMF_EXPORT wmfRGB wmf_black;
++extern LIBWMF_EXPORT wmfRGB wmf_blanchedalmond;
++extern LIBWMF_EXPORT wmfRGB wmf_blue;
++extern LIBWMF_EXPORT wmfRGB wmf_blueviolet;
++extern LIBWMF_EXPORT wmfRGB wmf_brown;
++extern LIBWMF_EXPORT wmfRGB wmf_burlywood;
++extern LIBWMF_EXPORT wmfRGB wmf_cadetblue;
++extern LIBWMF_EXPORT wmfRGB wmf_chartreuse;
++extern LIBWMF_EXPORT wmfRGB wmf_chocolate;
++extern LIBWMF_EXPORT wmfRGB wmf_coral;
++extern LIBWMF_EXPORT wmfRGB wmf_cornflowerblue;
++extern LIBWMF_EXPORT wmfRGB wmf_cornsilk;
++extern LIBWMF_EXPORT wmfRGB wmf_crimson;
++extern LIBWMF_EXPORT wmfRGB wmf_cyan;
++extern LIBWMF_EXPORT wmfRGB wmf_darkblue;
++extern LIBWMF_EXPORT wmfRGB wmf_darkcyan;
++extern LIBWMF_EXPORT wmfRGB wmf_darkgoldenrod;
++extern LIBWMF_EXPORT wmfRGB wmf_darkgray;
++extern LIBWMF_EXPORT wmfRGB wmf_darkgreen;
++extern LIBWMF_EXPORT wmfRGB wmf_darkgrey;
++extern LIBWMF_EXPORT wmfRGB wmf_darkkhaki;
++extern LIBWMF_EXPORT wmfRGB wmf_darkmagenta;
++extern LIBWMF_EXPORT wmfRGB wmf_darkolivegreen;
++extern LIBWMF_EXPORT wmfRGB wmf_darkorange;
++extern LIBWMF_EXPORT wmfRGB wmf_darkorchid;
++extern LIBWMF_EXPORT wmfRGB wmf_darkred;
++extern LIBWMF_EXPORT wmfRGB wmf_darksalmon;
++extern LIBWMF_EXPORT wmfRGB wmf_darkseagreen;
++extern LIBWMF_EXPORT wmfRGB wmf_darkslateblue;
++extern LIBWMF_EXPORT wmfRGB wmf_darkslategray;
++extern LIBWMF_EXPORT wmfRGB wmf_darkslategrey;
++extern LIBWMF_EXPORT wmfRGB wmf_darkturquoise;
++extern LIBWMF_EXPORT wmfRGB wmf_darkviolet;
++extern LIBWMF_EXPORT wmfRGB wmf_deeppink;
++extern LIBWMF_EXPORT wmfRGB wmf_deepskyblue;
++extern LIBWMF_EXPORT wmfRGB wmf_dimgray;
++extern LIBWMF_EXPORT wmfRGB wmf_dimgrey;
++extern LIBWMF_EXPORT wmfRGB wmf_dodgerblue;
++extern LIBWMF_EXPORT wmfRGB wmf_firebrick;
++extern LIBWMF_EXPORT wmfRGB wmf_floralwhite;
++extern LIBWMF_EXPORT wmfRGB wmf_forestgreen;
++extern LIBWMF_EXPORT wmfRGB wmf_fuchsia;
++extern LIBWMF_EXPORT wmfRGB wmf_gainsboro;
++extern LIBWMF_EXPORT wmfRGB wmf_ghostwhite;
++extern LIBWMF_EXPORT wmfRGB wmf_gold;
++extern LIBWMF_EXPORT wmfRGB wmf_goldenrod;
++extern LIBWMF_EXPORT wmfRGB wmf_gray;
++extern LIBWMF_EXPORT wmfRGB wmf_grey;
++extern LIBWMF_EXPORT wmfRGB wmf_green;
++extern LIBWMF_EXPORT wmfRGB wmf_greenyellow;
++extern LIBWMF_EXPORT wmfRGB wmf_honeydew;
++extern LIBWMF_EXPORT wmfRGB wmf_hotpink;
++extern LIBWMF_EXPORT wmfRGB wmf_indianred;
++extern LIBWMF_EXPORT wmfRGB wmf_indigo;
++extern LIBWMF_EXPORT wmfRGB wmf_ivory;
++extern LIBWMF_EXPORT wmfRGB wmf_khaki;
++extern LIBWMF_EXPORT wmfRGB wmf_lavender;
++extern LIBWMF_EXPORT wmfRGB wmf_lavenderblush;
++extern LIBWMF_EXPORT wmfRGB wmf_lawngreen;
++extern LIBWMF_EXPORT wmfRGB wmf_lemonchiffon;
++extern LIBWMF_EXPORT wmfRGB wmf_lightblue;
++extern LIBWMF_EXPORT wmfRGB wmf_lightcoral;
++extern LIBWMF_EXPORT wmfRGB wmf_lightcyan;
++extern LIBWMF_EXPORT wmfRGB wmf_lightgoldenrodyellow;
++extern LIBWMF_EXPORT wmfRGB wmf_lightgray;
++extern LIBWMF_EXPORT wmfRGB wmf_lightgreen;
++extern LIBWMF_EXPORT wmfRGB wmf_lightgrey;
++extern LIBWMF_EXPORT wmfRGB wmf_lightpink;
++extern LIBWMF_EXPORT wmfRGB wmf_lightsalmon;
++extern LIBWMF_EXPORT wmfRGB wmf_lightseagreen;
++extern LIBWMF_EXPORT wmfRGB wmf_lightskyblue;
++extern LIBWMF_EXPORT wmfRGB wmf_lightslategray;
++extern LIBWMF_EXPORT wmfRGB wmf_lightslategrey;
++extern LIBWMF_EXPORT wmfRGB wmf_lightsteelblue;
++extern LIBWMF_EXPORT wmfRGB wmf_lightyellow;
++extern LIBWMF_EXPORT wmfRGB wmf_lime;
++extern LIBWMF_EXPORT wmfRGB wmf_limegreen;
++extern LIBWMF_EXPORT wmfRGB wmf_linen;
++extern LIBWMF_EXPORT wmfRGB wmf_magenta;
++extern LIBWMF_EXPORT wmfRGB wmf_maroon;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumaquamarine;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumblue;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumorchid;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumpurple;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumseagreen;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumslateblue;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumspringgreen;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumturquoise;
++extern LIBWMF_EXPORT wmfRGB wmf_mediumvioletred;
++extern LIBWMF_EXPORT wmfRGB wmf_midnightblue;
++extern LIBWMF_EXPORT wmfRGB wmf_mintcream;
++extern LIBWMF_EXPORT wmfRGB wmf_mistyrose;
++extern LIBWMF_EXPORT wmfRGB wmf_moccasin;
++extern LIBWMF_EXPORT wmfRGB wmf_navajowhite;
++extern LIBWMF_EXPORT wmfRGB wmf_navy;
++extern LIBWMF_EXPORT wmfRGB wmf_oldlace;
++extern LIBWMF_EXPORT wmfRGB wmf_olive;
++extern LIBWMF_EXPORT wmfRGB wmf_olivedrab;
++extern LIBWMF_EXPORT wmfRGB wmf_orange;
++extern LIBWMF_EXPORT wmfRGB wmf_orangered;
++extern LIBWMF_EXPORT wmfRGB wmf_orchid;
++extern LIBWMF_EXPORT wmfRGB wmf_palegoldenrod;
++extern LIBWMF_EXPORT wmfRGB wmf_palegreen;
++extern LIBWMF_EXPORT wmfRGB wmf_paleturquoise;
++extern LIBWMF_EXPORT wmfRGB wmf_palevioletred;
++extern LIBWMF_EXPORT wmfRGB wmf_papayawhip;
++extern LIBWMF_EXPORT wmfRGB wmf_peachpuff;
++extern LIBWMF_EXPORT wmfRGB wmf_peru;
++extern LIBWMF_EXPORT wmfRGB wmf_pink;
++extern LIBWMF_EXPORT wmfRGB wmf_plum;
++extern LIBWMF_EXPORT wmfRGB wmf_powderblue;
++extern LIBWMF_EXPORT wmfRGB wmf_purple;
++extern LIBWMF_EXPORT wmfRGB wmf_red;
++extern LIBWMF_EXPORT wmfRGB wmf_rosybrown;
++extern LIBWMF_EXPORT wmfRGB wmf_royalblue;
++extern LIBWMF_EXPORT wmfRGB wmf_saddlebrown;
++extern LIBWMF_EXPORT wmfRGB wmf_salmon;
++extern LIBWMF_EXPORT wmfRGB wmf_sandybrown;
++extern LIBWMF_EXPORT wmfRGB wmf_seagreen;
++extern LIBWMF_EXPORT wmfRGB wmf_seashell;
++extern LIBWMF_EXPORT wmfRGB wmf_sienna;
++extern LIBWMF_EXPORT wmfRGB wmf_silver;
++extern LIBWMF_EXPORT wmfRGB wmf_skyblue;
++extern LIBWMF_EXPORT wmfRGB wmf_slateblue;
++extern LIBWMF_EXPORT wmfRGB wmf_slategray;
++extern LIBWMF_EXPORT wmfRGB wmf_slategrey;
++extern LIBWMF_EXPORT wmfRGB wmf_snow;
++extern LIBWMF_EXPORT wmfRGB wmf_springgreen;
++extern LIBWMF_EXPORT wmfRGB wmf_steelblue;
++extern LIBWMF_EXPORT wmfRGB wmf_tan;
++extern LIBWMF_EXPORT wmfRGB wmf_teal;
++extern LIBWMF_EXPORT wmfRGB wmf_thistle;
++extern LIBWMF_EXPORT wmfRGB wmf_tomato;
++extern LIBWMF_EXPORT wmfRGB wmf_turquoise;
++extern LIBWMF_EXPORT wmfRGB wmf_violet;
++extern LIBWMF_EXPORT wmfRGB wmf_wheat;
++extern LIBWMF_EXPORT wmfRGB wmf_white;
++extern LIBWMF_EXPORT wmfRGB wmf_whitesmoke;
++extern LIBWMF_EXPORT wmfRGB wmf_yellow;
++extern LIBWMF_EXPORT wmfRGB wmf_yellowgreen;
+ 
+ #endif /* ! LIBWMF_COLOR_H */
+diff --git a/src/Makefile.am b/src/Makefile.am
+index bbc5325..cb6c48e 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -23,6 +23,7 @@ SUBDIRS = $(DIRHEAVY)
+ AM_CFLAGS += @GDK_PIXBUF_CFLAGS@
+ 
+ DEFS = @DEFS@ @WMF_DEFS@ $(DEFHEAVY) $(GDK_PIXBUF_DEFS) \
++    -DLIBWMF_EXPORTS \
+ 	-DPACKAGE=\"@PACKAGE@\" \
+ 	-DVERSION=\"@VERSION@\" \
+ 	-DWMF_FONTDIR=\"@WMF_FONTDIR@\" \
+@@ -40,7 +41,8 @@ libwmflite_la_SOURCES = api.c bbuf.c meta.c player.c recorder.c
+ libwmflite_la_LDFLAGS = $(SYS_LIBM) \
+ 	-no-undefined \
+ 	-version-info $(LT_LITE_CURRENT):$(LT_LITE_REVISION):$(LT_LITE_AGE) \
+-	-release $(LT_RELEASE) -export-dynamic
++	-release $(LT_RELEASE) -export-dynamic \
++	$(libwmflite_la_DEF_LDFLAGS)
+ 
+ libwmf_la_SOURCES = font.c stream.c wmf.c xml.c
+ 
+@@ -61,7 +63,8 @@ libwmf_la_LIBADD = ipa/libipa.la libwmflite.la $(LIBGD) $(LIBTRIO)
+ libwmf_la_LDFLAGS = \
+ 	-no-undefined \
+ 	-version-info $(LT_CURRENT):$(LT_REVISION):$(LT_AGE) \
+-	-release $(LT_RELEASE) -export-dynamic
++	-release $(LT_RELEASE) -export-dynamic \
++	$(libwmf_la_DEF_LDFLAGS)
+ 
+ loaderdir = $(libdir)/$(GDK_PIXBUF_DIR)
+ 
+diff --git a/src/player/color.h b/src/player/color.h
+index cf54b86..9d006f9 100644
+--- a/src/player/color.h
++++ b/src/player/color.h
+@@ -20,155 +20,165 @@
+ #ifndef WMFPLAYER_COLOR_H
+ #define WMFPLAYER_COLOR_H
+ 
++#ifdef _WIN32
++  #ifdef LIBWMF_EXPORTS
++    #define LIBWMF_EXPORT __declspec(dllexport)
++  #else
++    #define LIBWMF_EXPORT __declspec(dllimport)
++  #endif
++#else
++  #define LIBWMF_EXPORT
++#endif
++
+ /* These are the colors defined in the SVG standard (I haven't checked the final recommendation for changes)
+  */
+-wmfRGB wmf_aliceblue		= { 240, 248, 255 };
+-wmfRGB wmf_antiquewhite		= { 250, 235, 215 };
+-wmfRGB wmf_aqua			= {   0, 255, 255 };
+-wmfRGB wmf_aquamarine		= { 127, 255, 212 };
+-wmfRGB wmf_azure		= { 240, 255, 255 };
+-wmfRGB wmf_beige		= { 245, 245, 220 };
+-wmfRGB wmf_bisque		= { 255, 228, 196 };
+-wmfRGB wmf_black		= {   0,   0,   0 };
+-wmfRGB wmf_blanchedalmond	= { 255, 235, 205 };
+-wmfRGB wmf_blue			= {   0,   0, 255 };
+-wmfRGB wmf_blueviolet		= { 138,  43, 226 };
+-wmfRGB wmf_brown		= { 165,  42,  42 };
+-wmfRGB wmf_burlywood		= { 222, 184, 135 };
+-wmfRGB wmf_cadetblue		= {  95, 158, 160 };
+-wmfRGB wmf_chartreuse		= { 127, 255,   0 };
+-wmfRGB wmf_chocolate		= { 210, 105,  30 };
+-wmfRGB wmf_coral		= { 255, 127,  80 };
+-wmfRGB wmf_cornflowerblue	= { 100, 149, 237 };
+-wmfRGB wmf_cornsilk		= { 255, 248, 220 };
+-wmfRGB wmf_crimson		= { 220,  20,  60 };
+-wmfRGB wmf_cyan			= {   0, 255, 255 };
+-wmfRGB wmf_darkblue		= {   0,   0, 139 };
+-wmfRGB wmf_darkcyan		= {   0, 139, 139 };
+-wmfRGB wmf_darkgoldenrod	= { 184, 134,  11 };
+-wmfRGB wmf_darkgray		= { 169, 169, 169 };
+-wmfRGB wmf_darkgreen		= {   0, 100,   0 };
+-wmfRGB wmf_darkgrey		= { 169, 169, 169 };
+-wmfRGB wmf_darkkhaki		= { 189, 183, 107 };
+-wmfRGB wmf_darkmagenta		= { 139,   0, 139 };
+-wmfRGB wmf_darkolivegreen	= {  85, 107,  47 };
+-wmfRGB wmf_darkorange		= { 255, 140,   0 };
+-wmfRGB wmf_darkorchid		= { 153,  50, 204 };
+-wmfRGB wmf_darkred		= { 139,   0,   0 };
+-wmfRGB wmf_darksalmon		= { 233, 150, 122 };
+-wmfRGB wmf_darkseagreen		= { 143, 188, 143 };
+-wmfRGB wmf_darkslateblue	= {  72,  61, 139 };
+-wmfRGB wmf_darkslategray	= {  47,  79,  79 };
+-wmfRGB wmf_darkslategrey	= {  47,  79,  79 };
+-wmfRGB wmf_darkturquoise	= {   0, 206, 209 };
+-wmfRGB wmf_darkviolet		= { 148,   0, 211 };
+-wmfRGB wmf_deeppink		= { 255,  20, 147 };
+-wmfRGB wmf_deepskyblue		= {   0, 191, 255 };
+-wmfRGB wmf_dimgray		= { 105, 105, 105 };
+-wmfRGB wmf_dimgrey		= { 105, 105, 105 };
+-wmfRGB wmf_dodgerblue		= {  30, 144, 255 };
+-wmfRGB wmf_firebrick		= { 178,  34,  34 };
+-wmfRGB wmf_floralwhite		= { 255, 250, 240 };
+-wmfRGB wmf_forestgreen		= {  34, 139,  34 };
+-wmfRGB wmf_fuchsia		= { 255,   0, 255 };
+-wmfRGB wmf_gainsboro		= { 220, 220, 220 };
+-wmfRGB wmf_ghostwhite		= { 248, 248, 255 };
+-wmfRGB wmf_gold			= { 255, 215,   0 };
+-wmfRGB wmf_goldenrod		= { 218, 165,  32 };
+-wmfRGB wmf_gray			= { 128, 128, 128 };
+-wmfRGB wmf_grey			= { 128, 128, 128 };
+-wmfRGB wmf_green		= {   0, 128,   0 };
+-wmfRGB wmf_greenyellow		= { 173, 255,  47 };
+-wmfRGB wmf_honeydew		= { 240, 255, 240 };
+-wmfRGB wmf_hotpink		= { 255, 105, 180 };
+-wmfRGB wmf_indianred		= { 205,  92,  92 };
+-wmfRGB wmf_indigo		= {  75,   0, 130 };
+-wmfRGB wmf_ivory		= { 255, 255, 240 };
+-wmfRGB wmf_khaki		= { 240, 230, 140 };
+-wmfRGB wmf_lavender		= { 230, 230, 250 };
+-wmfRGB wmf_lavenderblush	= { 255, 240, 245 };
+-wmfRGB wmf_lawngreen		= { 124, 252,   0 };
+-wmfRGB wmf_lemonchiffon		= { 255, 250, 205 };
+-wmfRGB wmf_lightblue		= { 173, 216, 230 };
+-wmfRGB wmf_lightcoral		= { 240, 128, 128 };
+-wmfRGB wmf_lightcyan		= { 224, 255, 255 };
+-wmfRGB wmf_lightgoldenrodyellow	= { 250, 250, 210 };
+-wmfRGB wmf_lightgray		= { 211, 211, 211 };
+-wmfRGB wmf_lightgreen		= { 144, 238, 144 };
+-wmfRGB wmf_lightgrey		= { 211, 211, 211 };
+-wmfRGB wmf_lightpink		= { 255, 182, 193 };
+-wmfRGB wmf_lightsalmon		= { 255, 160, 122 };
+-wmfRGB wmf_lightseagreen	= {  32, 178, 170 };
+-wmfRGB wmf_lightskyblue		= { 135, 206, 250 };
+-wmfRGB wmf_lightslategray	= { 119, 136, 153 };
+-wmfRGB wmf_lightslategrey	= { 119, 136, 153 };
+-wmfRGB wmf_lightsteelblue	= { 176, 196, 222 };
+-wmfRGB wmf_lightyellow		= { 255, 255, 224 };
+-wmfRGB wmf_lime			= {   0, 255,   0 };
+-wmfRGB wmf_limegreen		= {  50, 205,  50 };
+-wmfRGB wmf_linen		= { 250, 240, 230 };
+-wmfRGB wmf_magenta		= { 255,   0, 255 };
+-wmfRGB wmf_maroon		= { 128,   0,   0 };
+-wmfRGB wmf_mediumaquamarine	= { 102, 205, 170 };
+-wmfRGB wmf_mediumblue		= {   0,   0, 205 };
+-wmfRGB wmf_mediumorchid		= { 186,  85, 211 };
+-wmfRGB wmf_mediumpurple		= { 147, 112, 219 };
+-wmfRGB wmf_mediumseagreen	= {  60, 179, 113 };
+-wmfRGB wmf_mediumslateblue	= { 123, 104, 238 };
+-wmfRGB wmf_mediumspringgreen	= {   0, 250, 154 };
+-wmfRGB wmf_mediumturquoise	= {  72, 209, 204 };
+-wmfRGB wmf_mediumvioletred	= { 199,  21, 133 };
+-wmfRGB wmf_midnightblue		= {  25,  25, 112 };
+-wmfRGB wmf_mintcream		= { 245, 255, 250 };
+-wmfRGB wmf_mistyrose		= { 255, 228, 225 };
+-wmfRGB wmf_moccasin		= { 255, 228, 181 };
+-wmfRGB wmf_navajowhite		= { 255, 222, 173 };
+-wmfRGB wmf_navy			= {   0,   0, 128 };
+-wmfRGB wmf_oldlace		= { 253, 245, 230 };
+-wmfRGB wmf_olive		= { 128, 128,   0 };
+-wmfRGB wmf_olivedrab		= { 107, 142,  35 };
+-wmfRGB wmf_orange		= { 255, 165,   0 };
+-wmfRGB wmf_orangered		= { 255,  69,   0 };
+-wmfRGB wmf_orchid		= { 218, 112, 214 };
+-wmfRGB wmf_palegoldenrod	= { 238, 232, 170 };
+-wmfRGB wmf_palegreen		= { 152, 251, 152 };
+-wmfRGB wmf_paleturquoise	= { 175, 238, 238 };
+-wmfRGB wmf_palevioletred	= { 219, 112, 147 };
+-wmfRGB wmf_papayawhip		= { 255, 239, 213 };
+-wmfRGB wmf_peachpuff		= { 255, 218, 185 };
+-wmfRGB wmf_peru			= { 205, 133,  63 };
+-wmfRGB wmf_pink			= { 255, 192, 203 };
+-wmfRGB wmf_plum			= { 221, 160, 221 };
+-wmfRGB wmf_powderblue		= { 176, 224, 230 };
+-wmfRGB wmf_purple		= { 128,   0, 128 };
+-wmfRGB wmf_red			= { 255,   0,   0 };
+-wmfRGB wmf_rosybrown		= { 188, 143, 143 };
+-wmfRGB wmf_royalblue		= {  65, 105, 225 };
+-wmfRGB wmf_saddlebrown		= { 139,  69,  19 };
+-wmfRGB wmf_salmon		= { 250, 128, 114 };
+-wmfRGB wmf_sandybrown		= { 244, 164,  96 };
+-wmfRGB wmf_seagreen		= {  46, 139,  87 };
+-wmfRGB wmf_seashell		= { 255, 245, 238 };
+-wmfRGB wmf_sienna		= { 160,  82,  45 };
+-wmfRGB wmf_silver		= { 192, 192, 192 };
+-wmfRGB wmf_skyblue		= { 135, 206, 235 };
+-wmfRGB wmf_slateblue		= { 106,  90, 205 };
+-wmfRGB wmf_slategray		= { 112, 128, 144 };
+-wmfRGB wmf_slategrey		= { 112, 128, 144 };
+-wmfRGB wmf_snow			= { 255, 250, 250 };
+-wmfRGB wmf_springgreen		= {   0, 255, 127 };
+-wmfRGB wmf_steelblue		= {  70, 130, 180 };
+-wmfRGB wmf_tan			= { 210, 180, 140 };
+-wmfRGB wmf_teal			= {   0, 128, 128 };
+-wmfRGB wmf_thistle		= { 216, 191, 216 };
+-wmfRGB wmf_tomato		= { 255,  99,  71 };
+-wmfRGB wmf_turquoise		= {  64, 224, 208 };
+-wmfRGB wmf_violet		= { 238, 130, 238 };
+-wmfRGB wmf_wheat		= { 245, 222, 179 };
+-wmfRGB wmf_white		= { 255, 255, 255 };
+-wmfRGB wmf_whitesmoke		= { 245, 245, 245 };
+-wmfRGB wmf_yellow		= { 255, 255,   0 };
+-wmfRGB wmf_yellowgreen		= { 154, 205,  50 };
++LIBWMF_EXPORT wmfRGB wmf_aliceblue		= { 240, 248, 255 };
++LIBWMF_EXPORT wmfRGB wmf_antiquewhite		= { 250, 235, 215 };
++LIBWMF_EXPORT wmfRGB wmf_aqua			= {   0, 255, 255 };
++LIBWMF_EXPORT wmfRGB wmf_aquamarine		= { 127, 255, 212 };
++LIBWMF_EXPORT wmfRGB wmf_azure		= { 240, 255, 255 };
++LIBWMF_EXPORT wmfRGB wmf_beige		= { 245, 245, 220 };
++LIBWMF_EXPORT wmfRGB wmf_bisque		= { 255, 228, 196 };
++LIBWMF_EXPORT wmfRGB wmf_black		= {   0,   0,   0 };
++LIBWMF_EXPORT wmfRGB wmf_blanchedalmond	= { 255, 235, 205 };
++LIBWMF_EXPORT wmfRGB wmf_blue			= {   0,   0, 255 };
++LIBWMF_EXPORT wmfRGB wmf_blueviolet		= { 138,  43, 226 };
++LIBWMF_EXPORT wmfRGB wmf_brown		= { 165,  42,  42 };
++LIBWMF_EXPORT wmfRGB wmf_burlywood		= { 222, 184, 135 };
++LIBWMF_EXPORT wmfRGB wmf_cadetblue		= {  95, 158, 160 };
++LIBWMF_EXPORT wmfRGB wmf_chartreuse		= { 127, 255,   0 };
++LIBWMF_EXPORT wmfRGB wmf_chocolate		= { 210, 105,  30 };
++LIBWMF_EXPORT wmfRGB wmf_coral		= { 255, 127,  80 };
++LIBWMF_EXPORT wmfRGB wmf_cornflowerblue	= { 100, 149, 237 };
++LIBWMF_EXPORT wmfRGB wmf_cornsilk		= { 255, 248, 220 };
++LIBWMF_EXPORT wmfRGB wmf_crimson		= { 220,  20,  60 };
++LIBWMF_EXPORT wmfRGB wmf_cyan			= {   0, 255, 255 };
++LIBWMF_EXPORT wmfRGB wmf_darkblue		= {   0,   0, 139 };
++LIBWMF_EXPORT wmfRGB wmf_darkcyan		= {   0, 139, 139 };
++LIBWMF_EXPORT wmfRGB wmf_darkgoldenrod	= { 184, 134,  11 };
++LIBWMF_EXPORT wmfRGB wmf_darkgray		= { 169, 169, 169 };
++LIBWMF_EXPORT wmfRGB wmf_darkgreen		= {   0, 100,   0 };
++LIBWMF_EXPORT wmfRGB wmf_darkgrey		= { 169, 169, 169 };
++LIBWMF_EXPORT wmfRGB wmf_darkkhaki		= { 189, 183, 107 };
++LIBWMF_EXPORT wmfRGB wmf_darkmagenta		= { 139,   0, 139 };
++LIBWMF_EXPORT wmfRGB wmf_darkolivegreen	= {  85, 107,  47 };
++LIBWMF_EXPORT wmfRGB wmf_darkorange		= { 255, 140,   0 };
++LIBWMF_EXPORT wmfRGB wmf_darkorchid		= { 153,  50, 204 };
++LIBWMF_EXPORT wmfRGB wmf_darkred		= { 139,   0,   0 };
++LIBWMF_EXPORT wmfRGB wmf_darksalmon		= { 233, 150, 122 };
++LIBWMF_EXPORT wmfRGB wmf_darkseagreen		= { 143, 188, 143 };
++LIBWMF_EXPORT wmfRGB wmf_darkslateblue	= {  72,  61, 139 };
++LIBWMF_EXPORT wmfRGB wmf_darkslategray	= {  47,  79,  79 };
++LIBWMF_EXPORT wmfRGB wmf_darkslategrey	= {  47,  79,  79 };
++LIBWMF_EXPORT wmfRGB wmf_darkturquoise	= {   0, 206, 209 };
++LIBWMF_EXPORT wmfRGB wmf_darkviolet		= { 148,   0, 211 };
++LIBWMF_EXPORT wmfRGB wmf_deeppink		= { 255,  20, 147 };
++LIBWMF_EXPORT wmfRGB wmf_deepskyblue		= {   0, 191, 255 };
++LIBWMF_EXPORT wmfRGB wmf_dimgray		= { 105, 105, 105 };
++LIBWMF_EXPORT wmfRGB wmf_dimgrey		= { 105, 105, 105 };
++LIBWMF_EXPORT wmfRGB wmf_dodgerblue		= {  30, 144, 255 };
++LIBWMF_EXPORT wmfRGB wmf_firebrick		= { 178,  34,  34 };
++LIBWMF_EXPORT wmfRGB wmf_floralwhite		= { 255, 250, 240 };
++LIBWMF_EXPORT wmfRGB wmf_forestgreen		= {  34, 139,  34 };
++LIBWMF_EXPORT wmfRGB wmf_fuchsia		= { 255,   0, 255 };
++LIBWMF_EXPORT wmfRGB wmf_gainsboro		= { 220, 220, 220 };
++LIBWMF_EXPORT wmfRGB wmf_ghostwhite		= { 248, 248, 255 };
++LIBWMF_EXPORT wmfRGB wmf_gold			= { 255, 215,   0 };
++LIBWMF_EXPORT wmfRGB wmf_goldenrod		= { 218, 165,  32 };
++LIBWMF_EXPORT wmfRGB wmf_gray			= { 128, 128, 128 };
++LIBWMF_EXPORT wmfRGB wmf_grey			= { 128, 128, 128 };
++LIBWMF_EXPORT wmfRGB wmf_green		= {   0, 128,   0 };
++LIBWMF_EXPORT wmfRGB wmf_greenyellow		= { 173, 255,  47 };
++LIBWMF_EXPORT wmfRGB wmf_honeydew		= { 240, 255, 240 };
++LIBWMF_EXPORT wmfRGB wmf_hotpink		= { 255, 105, 180 };
++LIBWMF_EXPORT wmfRGB wmf_indianred		= { 205,  92,  92 };
++LIBWMF_EXPORT wmfRGB wmf_indigo		= {  75,   0, 130 };
++LIBWMF_EXPORT wmfRGB wmf_ivory		= { 255, 255, 240 };
++LIBWMF_EXPORT wmfRGB wmf_khaki		= { 240, 230, 140 };
++LIBWMF_EXPORT wmfRGB wmf_lavender		= { 230, 230, 250 };
++LIBWMF_EXPORT wmfRGB wmf_lavenderblush	= { 255, 240, 245 };
++LIBWMF_EXPORT wmfRGB wmf_lawngreen		= { 124, 252,   0 };
++LIBWMF_EXPORT wmfRGB wmf_lemonchiffon		= { 255, 250, 205 };
++LIBWMF_EXPORT wmfRGB wmf_lightblue		= { 173, 216, 230 };
++LIBWMF_EXPORT wmfRGB wmf_lightcoral		= { 240, 128, 128 };
++LIBWMF_EXPORT wmfRGB wmf_lightcyan		= { 224, 255, 255 };
++LIBWMF_EXPORT wmfRGB wmf_lightgoldenrodyellow	= { 250, 250, 210 };
++LIBWMF_EXPORT wmfRGB wmf_lightgray		= { 211, 211, 211 };
++LIBWMF_EXPORT wmfRGB wmf_lightgreen		= { 144, 238, 144 };
++LIBWMF_EXPORT wmfRGB wmf_lightgrey		= { 211, 211, 211 };
++LIBWMF_EXPORT wmfRGB wmf_lightpink		= { 255, 182, 193 };
++LIBWMF_EXPORT wmfRGB wmf_lightsalmon		= { 255, 160, 122 };
++LIBWMF_EXPORT wmfRGB wmf_lightseagreen	= {  32, 178, 170 };
++LIBWMF_EXPORT wmfRGB wmf_lightskyblue		= { 135, 206, 250 };
++LIBWMF_EXPORT wmfRGB wmf_lightslategray	= { 119, 136, 153 };
++LIBWMF_EXPORT wmfRGB wmf_lightslategrey	= { 119, 136, 153 };
++LIBWMF_EXPORT wmfRGB wmf_lightsteelblue	= { 176, 196, 222 };
++LIBWMF_EXPORT wmfRGB wmf_lightyellow		= { 255, 255, 224 };
++LIBWMF_EXPORT wmfRGB wmf_lime			= {   0, 255,   0 };
++LIBWMF_EXPORT wmfRGB wmf_limegreen		= {  50, 205,  50 };
++LIBWMF_EXPORT wmfRGB wmf_linen		= { 250, 240, 230 };
++LIBWMF_EXPORT wmfRGB wmf_magenta		= { 255,   0, 255 };
++LIBWMF_EXPORT wmfRGB wmf_maroon		= { 128,   0,   0 };
++LIBWMF_EXPORT wmfRGB wmf_mediumaquamarine	= { 102, 205, 170 };
++LIBWMF_EXPORT wmfRGB wmf_mediumblue		= {   0,   0, 205 };
++LIBWMF_EXPORT wmfRGB wmf_mediumorchid		= { 186,  85, 211 };
++LIBWMF_EXPORT wmfRGB wmf_mediumpurple		= { 147, 112, 219 };
++LIBWMF_EXPORT wmfRGB wmf_mediumseagreen	= {  60, 179, 113 };
++LIBWMF_EXPORT wmfRGB wmf_mediumslateblue	= { 123, 104, 238 };
++LIBWMF_EXPORT wmfRGB wmf_mediumspringgreen	= {   0, 250, 154 };
++LIBWMF_EXPORT wmfRGB wmf_mediumturquoise	= {  72, 209, 204 };
++LIBWMF_EXPORT wmfRGB wmf_mediumvioletred	= { 199,  21, 133 };
++LIBWMF_EXPORT wmfRGB wmf_midnightblue		= {  25,  25, 112 };
++LIBWMF_EXPORT wmfRGB wmf_mintcream		= { 245, 255, 250 };
++LIBWMF_EXPORT wmfRGB wmf_mistyrose		= { 255, 228, 225 };
++LIBWMF_EXPORT wmfRGB wmf_moccasin		= { 255, 228, 181 };
++LIBWMF_EXPORT wmfRGB wmf_navajowhite		= { 255, 222, 173 };
++LIBWMF_EXPORT wmfRGB wmf_navy			= {   0,   0, 128 };
++LIBWMF_EXPORT wmfRGB wmf_oldlace		= { 253, 245, 230 };
++LIBWMF_EXPORT wmfRGB wmf_olive		= { 128, 128,   0 };
++LIBWMF_EXPORT wmfRGB wmf_olivedrab		= { 107, 142,  35 };
++LIBWMF_EXPORT wmfRGB wmf_orange		= { 255, 165,   0 };
++LIBWMF_EXPORT wmfRGB wmf_orangered		= { 255,  69,   0 };
++LIBWMF_EXPORT wmfRGB wmf_orchid		= { 218, 112, 214 };
++LIBWMF_EXPORT wmfRGB wmf_palegoldenrod	= { 238, 232, 170 };
++LIBWMF_EXPORT wmfRGB wmf_palegreen		= { 152, 251, 152 };
++LIBWMF_EXPORT wmfRGB wmf_paleturquoise	= { 175, 238, 238 };
++LIBWMF_EXPORT wmfRGB wmf_palevioletred	= { 219, 112, 147 };
++LIBWMF_EXPORT wmfRGB wmf_papayawhip		= { 255, 239, 213 };
++LIBWMF_EXPORT wmfRGB wmf_peachpuff		= { 255, 218, 185 };
++LIBWMF_EXPORT wmfRGB wmf_peru			= { 205, 133,  63 };
++LIBWMF_EXPORT wmfRGB wmf_pink			= { 255, 192, 203 };
++LIBWMF_EXPORT wmfRGB wmf_plum			= { 221, 160, 221 };
++LIBWMF_EXPORT wmfRGB wmf_powderblue		= { 176, 224, 230 };
++LIBWMF_EXPORT wmfRGB wmf_purple		= { 128,   0, 128 };
++LIBWMF_EXPORT wmfRGB wmf_red			= { 255,   0,   0 };
++LIBWMF_EXPORT wmfRGB wmf_rosybrown		= { 188, 143, 143 };
++LIBWMF_EXPORT wmfRGB wmf_royalblue		= {  65, 105, 225 };
++LIBWMF_EXPORT wmfRGB wmf_saddlebrown		= { 139,  69,  19 };
++LIBWMF_EXPORT wmfRGB wmf_salmon		= { 250, 128, 114 };
++LIBWMF_EXPORT wmfRGB wmf_sandybrown		= { 244, 164,  96 };
++LIBWMF_EXPORT wmfRGB wmf_seagreen		= {  46, 139,  87 };
++LIBWMF_EXPORT wmfRGB wmf_seashell		= { 255, 245, 238 };
++LIBWMF_EXPORT wmfRGB wmf_sienna		= { 160,  82,  45 };
++LIBWMF_EXPORT wmfRGB wmf_silver		= { 192, 192, 192 };
++LIBWMF_EXPORT wmfRGB wmf_skyblue		= { 135, 206, 235 };
++LIBWMF_EXPORT wmfRGB wmf_slateblue		= { 106,  90, 205 };
++LIBWMF_EXPORT wmfRGB wmf_slategray		= { 112, 128, 144 };
++LIBWMF_EXPORT wmfRGB wmf_slategrey		= { 112, 128, 144 };
++LIBWMF_EXPORT wmfRGB wmf_snow			= { 255, 250, 250 };
++LIBWMF_EXPORT wmfRGB wmf_springgreen		= {   0, 255, 127 };
++LIBWMF_EXPORT wmfRGB wmf_steelblue		= {  70, 130, 180 };
++LIBWMF_EXPORT wmfRGB wmf_tan			= { 210, 180, 140 };
++LIBWMF_EXPORT wmfRGB wmf_teal			= {   0, 128, 128 };
++LIBWMF_EXPORT wmfRGB wmf_thistle		= { 216, 191, 216 };
++LIBWMF_EXPORT wmfRGB wmf_tomato		= { 255,  99,  71 };
++LIBWMF_EXPORT wmfRGB wmf_turquoise		= {  64, 224, 208 };
++LIBWMF_EXPORT wmfRGB wmf_violet		= { 238, 130, 238 };
++LIBWMF_EXPORT wmfRGB wmf_wheat		= { 245, 222, 179 };
++LIBWMF_EXPORT wmfRGB wmf_white		= { 255, 255, 255 };
++LIBWMF_EXPORT wmfRGB wmf_whitesmoke		= { 245, 245, 245 };
++LIBWMF_EXPORT wmfRGB wmf_yellow		= { 255, 255,   0 };
++LIBWMF_EXPORT wmfRGB wmf_yellowgreen		= { 154, 205,  50 };
+ 
+ /* Color table
+  */
+diff --git a/src/wmf.def b/src/wmf.def
+new file mode 100644
+index 0000000..2c64732
+--- /dev/null
++++ b/src/wmf.def
+@@ -0,0 +1,62 @@
++EXPORTS
++  _libwmf_get_fontdir
++  fileIOCtxPtr
++  gdCosT
++  gdFontGiantData
++  gdFontGiantRep
++  gdFontLargeData
++  gdFontLargeRep
++  gdFontMediumBoldData
++  gdFontMediumBoldRep
++  gdFontSmallData
++  gdFontSmallRep
++  gdFontTinyData
++  gdFontTinyRep
++  gdSinT
++  wmf_api_create
++  wmf_api_destroy
++  wmf_eps_function
++  wmf_fig_function
++  wmf_foreign_function
++  wmf_gd_function
++  wmf_gd_image_pixels
++  wmf_help
++  wmf_image_free
++  wmf_image_load_jpg
++  wmf_image_load_png
++  wmf_image_save_eps
++  wmf_ipa_bmp_b64
++  wmf_ipa_bmp_color
++  wmf_ipa_bmp_copy
++  wmf_ipa_bmp_eps
++  wmf_ipa_bmp_free
++  wmf_ipa_bmp_interpolate
++  wmf_ipa_bmp_jpg
++  wmf_ipa_bmp_png
++  wmf_ipa_bmp_read
++  wmf_ipa_bmp_setcolor
++  wmf_ipa_draw_text
++  wmf_ipa_font_dir
++  wmf_ipa_font_init
++  wmf_ipa_font_lookup
++  wmf_ipa_font_map
++  wmf_ipa_font_map_gs
++  wmf_ipa_font_map_set
++  wmf_ipa_font_map_xml
++  wmf_ipa_font_stringwidth
++  wmf_ipa_page_format
++  wmf_ipa_page_height
++  wmf_ipa_page_width
++  wmf_plot_function
++  wmf_stream_create
++  wmf_stream_destroy
++  wmf_stream_printf
++  wmf_stream_reset
++  wmf_stream_rezet
++  wmf_stream_sputs
++  wmf_stream_zputs
++  wmf_svg_function
++  wmf_wmfxml_import
++  wmf_x_function
++  wmf_ztream_create
++  wmf_ztream_destroy
+\ No newline at end of file
+diff --git a/src/wmflite.def b/src/wmflite.def
+new file mode 100644
+index 0000000..20c9960
+--- /dev/null
++++ b/src/wmflite.def
+@@ -0,0 +1,220 @@
++EXPORTS
++  wmf_aldus_checksum
++  wmf_aliceblue
++  wmf_antiquewhite
++  wmf_aqua
++  wmf_aquamarine
++  wmf_assert
++  wmf_attr_add
++  wmf_attr_clear
++  wmf_attr_free
++  wmf_attr_new
++  wmf_attr_query
++  wmf_azure
++  wmf_bbuf_input
++  wmf_beige
++  wmf_bisque
++  wmf_black
++  wmf_blanchedalmond
++  wmf_blue
++  wmf_blueviolet
++  wmf_brown
++  wmf_burlywood
++  wmf_cadetblue
++  wmf_calloc
++  wmf_canvas
++  wmf_canvas_arc
++  wmf_canvas_bitmap
++  wmf_canvas_done
++  wmf_canvas_ellipse
++  wmf_canvas_line
++  wmf_canvas_polygon
++  wmf_canvas_polygons
++  wmf_canvas_polyline
++  wmf_canvas_rect
++  wmf_canvas_roundrect
++  wmf_canvas_set_background
++  wmf_canvas_set_bgcolor
++  wmf_canvas_set_brush
++  wmf_canvas_set_font
++  wmf_canvas_set_pen
++  wmf_canvas_set_polyfill
++  wmf_canvas_set_textcolor
++  wmf_canvas_text
++  wmf_chartreuse
++  wmf_chocolate
++  wmf_coral
++  wmf_cornflowerblue
++  wmf_cornsilk
++  wmf_crimson
++  wmf_cyan
++  wmf_darkblue
++  wmf_darkcyan
++  wmf_darkgoldenrod
++  wmf_darkgray
++  wmf_darkgreen
++  wmf_darkgrey
++  wmf_darkkhaki
++  wmf_darkmagenta
++  wmf_darkolivegreen
++  wmf_darkorange
++  wmf_darkorchid
++  wmf_darkred
++  wmf_darksalmon
++  wmf_darkseagreen
++  wmf_darkslateblue
++  wmf_darkslategray
++  wmf_darkslategrey
++  wmf_darkturquoise
++  wmf_darkviolet
++  wmf_debug
++  wmf_deeppink
++  wmf_deepskyblue
++  wmf_detach
++  wmf_dimgray
++  wmf_dimgrey
++  wmf_display_size
++  wmf_dodgerblue
++  wmf_error
++  wmf_file_close
++  wmf_file_open
++  wmf_file_read
++  wmf_file_seek
++  wmf_file_tell
++  wmf_firebrick
++  wmf_floralwhite
++  wmf_forestgreen
++  wmf_free
++  wmf_fuchsia
++  wmf_gainsboro
++  wmf_ghostwhite
++  wmf_gold
++  wmf_goldenrod
++  wmf_gray
++  wmf_green
++  wmf_greenyellow
++  wmf_grey
++  wmf_header_read
++  wmf_honeydew
++  wmf_hotpink
++  wmf_indianred
++  wmf_indigo
++  wmf_ipa_color
++  wmf_ipa_color_add
++  wmf_ipa_color_count
++  wmf_ipa_color_index
++  wmf_ipa_color_init
++  wmf_ivory
++  wmf_khaki
++  wmf_lavender
++  wmf_lavenderblush
++  wmf_lawngreen
++  wmf_lemonchiffon
++  wmf_lightblue
++  wmf_lightcoral
++  wmf_lightcyan
++  wmf_lightgoldenrodyellow
++  wmf_lightgray
++  wmf_lightgreen
++  wmf_lightgrey
++  wmf_lightpink
++  wmf_lightsalmon
++  wmf_lightseagreen
++  wmf_lightskyblue
++  wmf_lightslategray
++  wmf_lightslategrey
++  wmf_lightsteelblue
++  wmf_lightyellow
++  wmf_lime
++  wmf_limegreen
++  wmf_linen
++  wmf_lite_create
++  wmf_lite_destroy
++  wmf_magenta
++  wmf_malloc
++  wmf_maroon
++  wmf_mediumaquamarine
++  wmf_mediumblue
++  wmf_mediumorchid
++  wmf_mediumpurple
++  wmf_mediumseagreen
++  wmf_mediumslateblue
++  wmf_mediumspringgreen
++  wmf_mediumturquoise
++  wmf_mediumvioletred
++  wmf_mem_close
++  wmf_mem_open
++  wmf_mem_read
++  wmf_mem_seek
++  wmf_mem_tell
++  wmf_midnightblue
++  wmf_mintcream
++  wmf_mistyrose
++  wmf_moccasin
++  wmf_navajowhite
++  wmf_navy
++  wmf_oldlace
++  wmf_olive
++  wmf_olivedrab
++  wmf_orange
++  wmf_orangered
++  wmf_orchid
++  wmf_palegoldenrod
++  wmf_palegreen
++  wmf_paleturquoise
++  wmf_palevioletred
++  wmf_papayawhip
++  wmf_peachpuff
++  wmf_peru
++  wmf_pink
++  wmf_play
++  wmf_player_init
++  wmf_plum
++  wmf_powderblue
++  wmf_printf
++  wmf_purple
++  wmf_read_16
++  wmf_read_32
++  wmf_realloc
++  wmf_red
++  wmf_rgb_black
++  wmf_rgb_color
++  wmf_rgb_white
++  wmf_rosybrown
++  wmf_royalblue
++  wmf_saddlebrown
++  wmf_salmon
++  wmf_sandybrown
++  wmf_scan
++  wmf_seagreen
++  wmf_seashell
++  wmf_set_viewport_origin
++  wmf_sienna
++  wmf_silver
++  wmf_size
++  wmf_skyblue
++  wmf_slateblue
++  wmf_slategray
++  wmf_slategrey
++  wmf_snow
++  wmf_springgreen
++  wmf_status_function
++  wmf_steelblue
++  wmf_str_append
++  wmf_strbuf_grow
++  wmf_strdup
++  wmf_strstr
++  wmf_tan
++  wmf_teal
++  wmf_thistle
++  wmf_tomato
++  wmf_turquoise
++  wmf_violet
++  wmf_wheat
++  wmf_white
++  wmf_whitesmoke
++  wmf_write
++  wmf_write_begin
++  wmf_write_end
++  wmf_yellow
++  wmf_yellowgreen
+\ No newline at end of file
+-- 
+2.50.1 (Apple Git-155)
+
