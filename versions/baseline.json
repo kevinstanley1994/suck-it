@@ -3733,7 +3733,7 @@
       "port-version": 2
     },
     "harfbuzz": {
-      "baseline": "13.0.1",
+      "baseline": "14.0.0",
       "port-version": 0
     },
     "hash-library": {
