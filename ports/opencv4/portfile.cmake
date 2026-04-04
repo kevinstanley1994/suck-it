@@ -30,6 +30,8 @@ vcpkg_from_github(
       0021-fix-qt-gen-def.patch
       0022-android-use-vcpkg-cpu-features.patch
       0023-ffmpeg8-support.patch
+      0024-openvino-const-tensor-data.patch
+      0025-fix-cuda-host-std-flag-forwarding.patch
       "${PATCH1_FILE}"
 )
 # Disallow accidental build of vendored copies
@@ -500,8 +502,9 @@ if (NOT VCPKG_BUILD_TYPE)
   )
 endif()
 
+file(READ "${CURRENT_PACKAGES_DIR}/share/opencv4/OpenCVConfig.cmake" OPENCV_CONFIG)
 file(READ "${CURRENT_PACKAGES_DIR}/share/opencv4/OpenCVModules.cmake" OPENCV_MODULES)
-set(DEPS_STRING "include(CMakeFindDependencyMacro)
+set(OPENCV_DEPS_FILE_CONTENTS "include(CMakeFindDependencyMacro)
 if(${BUILD_opencv_dnn} AND NOT TARGET libprotobuf)  #Check if the CMake target libprotobuf is already defined
   find_dependency(Protobuf CONFIG REQUIRED)
   if(TARGET protobuf::libprotobuf)
@@ -524,84 +527,87 @@ if(ANDROID)
 endif()")
 
 if("ade" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(ade)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(ade)")
 endif()
 if("dnn" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(flatbuffers CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(flatbuffers CONFIG)")
 endif()
 if("eigen" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(Eigen3 CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(Eigen3 CONFIG)\nif(NOT TARGET Eigen3::Eigen)\n  if(DEFINED EIGEN3_INCLUDE_DIR)\n    add_library(Eigen3::Eigen INTERFACE IMPORTED)\n    set_target_properties(Eigen3::Eigen PROPERTIES INTERFACE_INCLUDE_DIRECTORIES \"\${EIGEN3_INCLUDE_DIR}\")\n  elseif(DEFINED EIGEN3_INCLUDE_DIRS)\n    add_library(Eigen3::Eigen INTERFACE IMPORTED)\n    set_target_properties(Eigen3::Eigen PROPERTIES INTERFACE_INCLUDE_DIRECTORIES \"\${EIGEN3_INCLUDE_DIRS}\")\n  endif()\nendif()")
 endif()
 if("ffmpeg" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(FFMPEG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(FFMPEG)")
 endif()
 if("freetype" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(harfbuzz)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(harfbuzz)")
 endif()
 if("gdcm" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(GDCM)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(GDCM)")
 endif()
 if("hdf" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\n
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\n
 # C language is required for try_compile tests in FindHDF5
 enable_language(C)
 find_dependency(HDF5)")
 endif()
-if("omp" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(OpenMP)")
+if("openmp" IN_LIST FEATURES)
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(OpenMP)")
 endif()
 if("opencl" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(OpenCL CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(OpenCL CONFIG)")
 endif()
 if("openexr" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(OpenEXR CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(OpenEXR CONFIG)")
 endif()
 if("openjpeg" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(OpenJPEG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(OpenJPEG)")
 endif()
 if("openvino" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(OpenVINO CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(OpenVINO CONFIG)")
 endif()
 if("ovis" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(OGRE)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(OGRE)")
 endif()
 if("qt" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)")
   if("opengl" IN_LIST FEATURES)
-    string(APPEND DEPS_STRING "
+    string(APPEND OPENCV_DEPS_FILE_CONTENTS "
 find_dependency(Qt${USE_QT_VERSION} COMPONENTS Core Gui Widgets Test Concurrent ${QT_CORE5COMPAT} OpenGL ${QT_OPENGLWIDGETS})")
   else()
-    string(APPEND DEPS_STRING "
+    string(APPEND OPENCV_DEPS_FILE_CONTENTS "
 find_dependency(Qt${USE_QT_VERSION} COMPONENTS Core Gui Widgets Test Concurrent ${QT_CORE5COMPAT})")
   endif()
 endif()
 if("quirc" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(quirc)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(quirc)")
 endif()
 if("sfm" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(gflags CONFIG)\nfind_dependency(Ceres CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(gflags CONFIG)\nfind_dependency(Ceres CONFIG)")
 endif()
 if("tbb" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(TBB)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(TBB)")
 endif()
 if("text" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(Tesseract)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(Tesseract)\nif(NOT TARGET Tesseract::libtesseract)\n  if(DEFINED Tesseract_LIBRARIES)\n    add_library(Tesseract::libtesseract INTERFACE IMPORTED)\n    set_target_properties(Tesseract::libtesseract PROPERTIES\n      INTERFACE_LINK_LIBRARIES \"\${Tesseract_LIBRARIES}\"\n    )\n    if(DEFINED Tesseract_INCLUDE_DIRS)\n      set_target_properties(Tesseract::libtesseract PROPERTIES INTERFACE_INCLUDE_DIRECTORIES \"\${Tesseract_INCLUDE_DIRS}\")\n    elseif(DEFINED Tesseract_INCLUDE_DIR)\n      set_target_properties(Tesseract::libtesseract PROPERTIES INTERFACE_INCLUDE_DIRECTORIES \"\${Tesseract_INCLUDE_DIR}\")\n    endif()\n  endif()\nendif()")
 endif()
 if("tiff" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(TIFF)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(TIFF)")
 endif()
 if("vtk" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(VTK)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(VTK)")
 endif()
 if("vulkan" IN_LIST FEATURES)
-  string(APPEND DEPS_STRING "\nfind_dependency(VulkanHeaders CONFIG)")
+  string(APPEND OPENCV_DEPS_FILE_CONTENTS "\nfind_dependency(VulkanHeaders CONFIG)")
 endif()
 
-string(REPLACE "set(CMAKE_IMPORT_FILE_VERSION 1)"
-               "set(CMAKE_IMPORT_FILE_VERSION 1)\n${DEPS_STRING}" OPENCV_MODULES "${OPENCV_MODULES}")
+file(WRITE "${CURRENT_PACKAGES_DIR}/share/opencv4/OpenCVDependencies-vcpkg.cmake" "${OPENCV_DEPS_FILE_CONTENTS}")
+set(OPENCV_CONFIG "include(\"\${CMAKE_CURRENT_LIST_DIR}/OpenCVDependencies-vcpkg.cmake\")\n${OPENCV_CONFIG}")
+string(REPLACE "include(\"\${CMAKE_CURRENT_LIST_DIR}/OpenCVModules\${OpenCV_MODULES_SUFFIX}.cmake\")"
+               "include(\"\${CMAKE_CURRENT_LIST_DIR}/OpenCVModules\${OpenCV_MODULES_SUFFIX}.cmake\")"
+               OPENCV_CONFIG "${OPENCV_CONFIG}")
 
 if("openmp" IN_LIST FEATURES)
   string(REPLACE "set_target_properties(opencv_core PROPERTIES
@@ -615,6 +621,7 @@ if("ovis" IN_LIST FEATURES)
                  "OgreGLSupport" OPENCV_MODULES "${OPENCV_MODULES}")
 endif()
 
+file(WRITE "${CURRENT_PACKAGES_DIR}/share/opencv4/OpenCVConfig.cmake" "${OPENCV_CONFIG}")
 file(WRITE "${CURRENT_PACKAGES_DIR}/share/opencv4/OpenCVModules.cmake" "${OPENCV_MODULES}")
 
 if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
